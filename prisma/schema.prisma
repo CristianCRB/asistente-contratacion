@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  role         String   @default("ADMIN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Job {
+  id             String         @id @default(cuid())
+  title          String
+  company        String
+  description    String
+  skillsRequired String         @default("[]")
+  status         String         @default("ACTIVE")
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  candidates     CandidateJob[]
+  evaluations    Evaluation[]
+}
+
+model Candidate {
+  id              String            @id @default(cuid())
+  fullName        String
+  email           String?
+  phone           String?
+  location        String?
+  linkedin        String?
+  currentPosition String?
+  yearsExperience Int?
+  skills          String            @default("[]")
+  rawResumeText   String?
+  source          String?
+  evaluations     Evaluation[]
+  candidateJobs   CandidateJob[]
+  createdAt       DateTime          @default(now())
+}
+
+model Evaluation {
+  id                   String    @id @default(cuid())
+  candidateId          String
+  jobId                String
+  overallScore         Int
+  dimensionScores      String    @default("{}")
+  strengths            String    @default("[]")
+  weaknesses           String    @default("[]")
+  hiringRecommendation String?
+  risks                String    @default("[]")
+  interviewQuestions   String    @default("[]")
+  missingKeywords      String    @default("[]")
+  atsSummary           String?
+  rawAiResponse        String?
+  createdAt            DateTime  @default(now())
+  candidate            Candidate @relation(fields: [candidateId], references: [id])
+  job                  Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+}
+
+model CandidateJob {
+  id          String   @id @default(cuid())
+  candidateId String
+  jobId       String
+  status      String   @default("NEW")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  candidate   Candidate @relation(fields: [candidateId], references: [id])
+  job         Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  notes       Note[]
+
+  @@unique([candidateId, jobId])
+}
+
+model Note {
+  id          String   @id @default(cuid())
+  content     String
+  candidateId String
+  jobId       String
+  createdAt   DateTime @default(now())
+  candidateJob CandidateJob @relation(fields: [candidateId, jobId], references: [candidateId, jobId], onDelete: Cascade)
+}
